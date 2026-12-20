@@ -114,10 +114,10 @@ fun LargeFilesScreen(vm: MainViewModel) {
     val list = vm.result?.large.orEmpty()
     SelectionScaffold(
         vm, "Velké soubory",
-        "Soubory nad 50 MB, od největšího. Většinou jde o videa a stažené soubory.",
+        "Soubory nad 50 MB, od největšího. Klepnutím na náhled si soubor prohlédneš.",
         list, onSelectAll = { on -> vm.setAll(list.map { it.path }, on) },
     ) {
-        items(list, key = { it.path }) { f -> FileRow(f, vm.isSelected(f.path), { vm.toggle(f.path) }) }
+        items(list, key = { it.path }) { f -> FileRow(f, vm.isSelected(f.path), { vm.toggle(f.path) }, onPreview = { vm.showPreview(f) }) }
     }
 }
 
@@ -126,10 +126,10 @@ fun OldFilesScreen(vm: MainViewModel) {
     val list = vm.result?.old.orEmpty()
     SelectionScaffold(
         vm, "Staré soubory",
-        "Soubory nad 1 MB, které nikdo neupravil déle než rok. Fotky si projdi pečlivě, nic není předvybrané.",
+        "Soubory nad 1 MB, které nikdo neupravil déle než rok. Nic není předvybrané, klepnutím na náhled si soubor prohlédneš.",
         list, onSelectAll = { on -> vm.setAll(list.map { it.path }, on) },
     ) {
-        items(list, key = { it.path }) { f -> FileRow(f, vm.isSelected(f.path), { vm.toggle(f.path) }) }
+        items(list, key = { it.path }) { f -> FileRow(f, vm.isSelected(f.path), { vm.toggle(f.path) }, onPreview = { vm.showPreview(f) }) }
     }
 }
 
@@ -155,7 +155,7 @@ fun JunkScreen(vm: MainViewModel) {
                     Text(kind.hint, fontSize = 13.sp, color = Brand.Mute)
                 }
             }
-            items(group, key = { it.path }) { f -> FileRow(f, vm.isSelected(f.path), { vm.toggle(f.path) }) }
+            items(group, key = { it.path }) { f -> FileRow(f, vm.isSelected(f.path), { vm.toggle(f.path) }, onPreview = { vm.showPreview(f) }) }
         }
     }
 }
@@ -166,7 +166,7 @@ fun DuplicatesScreen(vm: MainViewModel) {
     val all = groups.flatMap { it.files }
     SelectionScaffold(
         vm, "Duplicity",
-        "Stejný obsah, i když se soubory jmenují jinak. V každé skupině nechávám jednu kopii, přednostně tu z fotoaparátu nebo nejstarší.",
+        "Stejný obsah, i když se soubory jmenují jinak. V každé skupině nechávám jednu kopii, přednostně tu z fotoaparátu. Klepnutím na náhled si soubor prohlédneš.",
         all, onSelectAll = null,
     ) {
         groups.forEachIndexed { i, g ->
@@ -182,6 +182,7 @@ fun DuplicatesScreen(vm: MainViewModel) {
                     f, sel, { vm.toggleDuplicate(g, f.path) },
                     caption = "${prettyFolder(f.folder)} · ${formatDate(f.modified)}",
                     badge = if (!sel) "Ponechat" else null,
+                    onPreview = { vm.showPreview(f) { vm.toggleDuplicate(g, f.path) } },
                 )
             }
         }

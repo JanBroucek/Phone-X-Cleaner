@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Description
@@ -213,7 +214,7 @@ fun NavRow(icon: ImageVector, title: String, subtitle: String, value: String, on
 
 /** Kruh obsazenosti úložiště. */
 @Composable
-fun StorageRing(fraction: Float, modifier: Modifier = Modifier) {
+fun StorageRing(fraction: Float, modifier: Modifier = Modifier, label: String = "obsazeno") {
     Box(modifier.size(124.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val stroke = 12.dp.toPx()
@@ -224,7 +225,7 @@ fun StorageRing(fraction: Float, modifier: Modifier = Modifier) {
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("${(fraction * 100).toInt()} %", fontFamily = Orbitron, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
-            Text("obsazeno", fontSize = 12.sp, color = Brand.Mute)
+            Text(label, fontSize = 12.sp, color = Brand.Mute)
         }
     }
 }
@@ -271,17 +272,26 @@ private object Thumbs {
 
 /** Náhled fotky/videa, u ostatních souborů ikona typu. */
 @Composable
-fun FileThumb(path: String, category: Category, isDirectory: Boolean = false) {
+fun FileThumb(path: String, category: Category, isDirectory: Boolean = false, onClick: (() -> Unit)? = null) {
     val bmp by produceState<ImageBitmap?>(null, path) {
         value = withContext(Dispatchers.IO) { Thumbs.load(path, category) }
     }
     val shape = RoundedCornerShape(10.dp)
-    Box(Modifier.size(52.dp).clip(shape).background(Brand.TileGrad), contentAlignment = Alignment.Center) {
+    Box(
+        Modifier.size(52.dp).clip(shape).background(Brand.TileGrad)
+            .then(if (onClick != null) Modifier.clickable(onClickLabel = "Zobrazit náhled", onClick = onClick) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
         val b = bmp
         if (b != null) {
             Image(b, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         } else {
             Icon(if (isDirectory) Icons.Outlined.Folder else category.icon, null, tint = Brand.Blue, modifier = Modifier.size(24.dp))
+        }
+        if (category == Category.VIDEO && b != null) {
+            Box(Modifier.size(22.dp).clip(RoundedCornerShape(11.dp)).background(Color.Black.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(16.dp))
+            }
         }
     }
 }
@@ -294,6 +304,7 @@ fun FileRow(
     onToggle: () -> Unit,
     caption: String = "${prettyFolder(item.folder)} · ${formatDate(item.modified)}",
     badge: String? = null,
+    onPreview: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(14.dp)
     Row(
@@ -311,7 +322,7 @@ fun FileRow(
             checked = checked, onCheckedChange = { onToggle() },
             colors = CheckboxDefaults.colors(checkedColor = Brand.Blue, uncheckedColor = Brand.Mute, checkmarkColor = Color.White),
         )
-        FileThumb(item.path, item.category, item.isDirectory)
+        FileThumb(item.path, item.category, item.isDirectory, onClick = onPreview)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(item.name, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

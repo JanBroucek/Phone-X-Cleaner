@@ -64,10 +64,11 @@ fun TrashScreen(vm: MainViewModel) {
             } else {
                 LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
                     items(entries, key = { it.id }) { e ->
-                        val asFile = FileItem(e.trashedPath, e.size, e.deletedAt, FileScanner.categorize(e.name))
+                        val asFile = FileItem(e.trashedPath, e.size, e.deletedAt, FileScanner.categorize(e.name), displayName = e.name)
                         FileRow(
-                            asFile.copy(path = e.trashedPath), vm.isSelected(e.id), { vm.toggle(e.id) },
+                            asFile, vm.isSelected(e.id), { vm.toggle(e.id) },
                             caption = "${prettyFolder(e.originalPath.substringBeforeLast('/'))} · zbývá ${e.daysLeft} dní",
+                            onPreview = { vm.showPreview(asFile, e.id) },
                         )
                     }
                 }

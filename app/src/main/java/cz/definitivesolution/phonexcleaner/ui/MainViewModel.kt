@@ -7,7 +7,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import cz.definitivesolution.phonexcleaner.data.AppFilter
+import cz.definitivesolution.phonexcleaner.data.AppInfo
+import cz.definitivesolution.phonexcleaner.data.AppsRepository
+import cz.definitivesolution.phonexcleaner.data.BatteryInfo
 import cz.definitivesolution.phonexcleaner.data.DuplicateGroup
+import cz.definitivesolution.phonexcleaner.data.Tip
+import cz.definitivesolution.phonexcleaner.data.Tips
+import cz.definitivesolution.phonexcleaner.data.UsageAccess
 import cz.definitivesolution.phonexcleaner.data.FileItem
 import cz.definitivesolution.phonexcleaner.data.FileScanner
 import cz.definitivesolution.phonexcleaner.data.Phase
@@ -21,12 +28,20 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Screen { HOME, DUPLICATES, LARGE, OLD, JUNK, TRASH }
+enum class Screen { HOME, DUPLICATES, LARGE, OLD, JUNK, TRASH, CACHE, APPS, BATTERY }
 
 data class ScanUi(val title: String, val detail: String, val progress: Float?)
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     val trash = TrashManager(app)
+    private val appsRepo = AppsRepository(app)
+
+    var usageGranted by mutableStateOf(UsageAccess.granted(app)); private set
+    var apps by mutableStateOf<List<AppInfo>?>(null); private set
+    var appsLoading by mutableStateOf(false); private set
+    var appFilter by mutableStateOf(AppFilter.UNUSED)
+    var battery by mutableStateOf(BatteryInfo.read(app)); private set
+    var tips by mutableStateOf<List<Tip>>(emptyList()); private set
 
     var hasPermission by mutableStateOf(StorageAccess.granted()); private set
     var screen by mutableStateOf(Screen.HOME); private set
@@ -37,18 +52,59 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     var working by mutableStateOf(false); private set
     var message by mutableStateOf<String?>(null)
 
+    /** Otevřený náhled souboru (fotka, video…) s možností označit ho ke smazání. */
+    var preview by mutableStateOf<PreviewRequest?>(null)
+
+    fun showPreview(item: FileItem, key: String = item.path, onToggle: () -> Unit = { toggle(key) }) {
+        preview = PreviewRequest(item, key, onToggle)
+    }
+
     /** Výběr na aktuální obrazovce: cesta souboru (nebo id v koši) → vybráno. */
     val selection = mutableStateMapOf<String, Boolean>()
 
     private var scanJob: Job? = null
 
     fun refreshPermission() {
+        val ctx = getApplication<Application>()
         hasPermission = StorageAccess.granted()
+        usageGranted = UsageAccess.granted(ctx)
+        battery = BatteryInfo.read(ctx)
+        tips = Tips.build(ctx)
+        if (usageGranted) loadApps()
         if (!hasPermission) return
         storage = StorageInfo.read()
         viewModelScope.launch(Dispatchers.IO) {
             trash.purgeExpired()
             trashEntries = trash.list()
+        }
+    }
+
+    fun loadApps() {
+        if (appsLoading) return
+        appsLoading = true
+        viewModelScope.launch {
+            try {
+                apps = withContext(Dispatchers.IO) { appsRepo.load() }
+            } catch (e: Exception) {
+                message = "Nepodařilo se načíst aplikace: ${e.message}"
+            } finally {
+                appsLoading = false
+            }
+        }
+    }
+
+    /** Po návratu ze systémového okna „Vymazat mezipaměť“. */
+    fun afterCacheClear(cleared: Boolean) {
+        val before = apps?.sumOf { it.cacheBytes } ?: 0L
+        message = if (cleared) "Mezipaměť vymazána." else "Mezipaměť nebyla vymazána."
+        storage = StorageInfo.read()
+        if (!usageGranted) return
+        appsLoading = false
+        viewModelScope.launch {
+            val fresh = withContext(Dispatchers.IO) { appsRepo.load() }
+            apps = fresh
+            val freed = before - fresh.sumOf { it.cacheBytes }
+            if (cleared && freed > 0) message = "Mezipaměť vymazána, uvolněno ${formatSize(freed)}."
         }
     }
 
@@ -91,6 +147,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             Screen.DUPLICATES -> r?.duplicates?.forEach { g -> g.files.drop(1).forEach { selection[it.path] = true } }
             Screen.JUNK -> r?.junk?.forEach { selection[it.file.path] = true }
             Screen.TRASH -> viewModelScope.launch(Dispatchers.IO) { trashEntries = trash.list() }
+            Screen.CACHE, Screen.APPS, Screen.BATTERY -> {
+                val ctx = getApplication<Application>()
+                battery = BatteryInfo.read(ctx)
+                tips = Tips.build(ctx)
+                if (usageGranted) loadApps()
+            }
             else -> Unit
         }
         screen = target

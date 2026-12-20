@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.BatteryChargingFull
+import androidx.compose.material.icons.outlined.Cached
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FileCopy
@@ -27,7 +29,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cz.definitivesolution.phonexcleaner.data.AppFilter
+import cz.definitivesolution.phonexcleaner.data.AppUsage
 import cz.definitivesolution.phonexcleaner.data.FileScanner
+import cz.definitivesolution.phonexcleaner.data.TipState
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -131,13 +136,27 @@ fun HomeScreen(vm: MainViewModel) {
             ) { vm.open(Screen.TRASH) }
         }
 
-        item { SectionLabel("PŘIPRAVUJEME") }
+        item { SectionLabel("TELEFON") }
         item {
+            val list = vm.apps
+            val cache = list?.sumOf { it.cacheBytes }
             NavRow(
-                Icons.Outlined.BatteryChargingFull, "Mezipaměť, aplikace a baterie",
-                "Vymazání mezipaměti, nepoužívané aplikace, rady pro Samsung",
-                "brzy", onClick = null,
-            )
+                Icons.Outlined.Cached, "Mezipaměť aplikací",
+                "Vymazání jedním klepnutím, bezpečně",
+                if (vm.usageGranted && cache != null) formatSize(cache) else "vymazat",
+            ) { vm.open(Screen.CACHE) }
+            val unused = list?.let { AppUsage.filter(it, AppFilter.UNUSED) }
+            NavRow(
+                Icons.Outlined.Apps, "Nepoužívané aplikace",
+                if (unused != null) "${apps(unused.size)} nespuštěných ${AppUsage.UNUSED_DAYS}+ dní" else "Najdi aplikace, které nepoužíváš",
+                if (unused != null) formatSize(unused.sumOf { it.totalBytes }) else "",
+            ) { vm.open(Screen.APPS) }
+            val warn = vm.tips.count { it.state == TipState.WARN }
+            NavRow(
+                Icons.Outlined.BatteryChargingFull, "Baterie a rychlost",
+                "Baterie ${vm.battery.level} % · stav ${vm.battery.health.lowercase()}",
+                if (warn > 0) "$warn ${if (warn in 2..4) "rady" else if (warn == 1) "rada" else "rad"}" else "OK",
+            ) { vm.open(Screen.BATTERY) }
         }
     }
 }

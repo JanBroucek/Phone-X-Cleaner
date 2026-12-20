@@ -16,8 +16,10 @@ data class FileItem(
     val modified: Long,
     val category: Category,
     val isDirectory: Boolean = false,
+    /** Jméno k zobrazení, pokud se liší od jména na disku (soubory v koši). */
+    val displayName: String? = null,
 ) {
-    val name: String get() = path.substringAfterLast('/')
+    val name: String get() = displayName ?: path.substringAfterLast('/')
     val folder: String get() = path.substringBeforeLast('/')
 }
 

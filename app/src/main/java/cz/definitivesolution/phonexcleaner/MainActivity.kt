@@ -21,7 +21,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import cz.definitivesolution.phonexcleaner.ui.AppsScreen
+import cz.definitivesolution.phonexcleaner.ui.BatteryScreen
 import cz.definitivesolution.phonexcleaner.ui.Brand
+import cz.definitivesolution.phonexcleaner.ui.CacheScreen
+import cz.definitivesolution.phonexcleaner.ui.PreviewDialog
 import cz.definitivesolution.phonexcleaner.ui.DuplicatesScreen
 import cz.definitivesolution.phonexcleaner.ui.HomeScreen
 import cz.definitivesolution.phonexcleaner.ui.JunkScreen
@@ -64,6 +68,10 @@ private fun App(vm: MainViewModel) {
     }
     BackHandler(enabled = vm.hasPermission && vm.screen != Screen.HOME) { vm.back() }
 
+    vm.preview?.let { req ->
+        PreviewDialog(req, selected = vm.isSelected(req.key), onClose = { vm.preview = null })
+    }
+
     Scaffold(containerColor = Brand.Bg, snackbarHost = { SnackbarHost(snackbar) }) { pad ->
         Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.TopCenter) {
             Box(Modifier.widthIn(max = 600.dp).fillMaxSize()) {
@@ -77,6 +85,9 @@ private fun App(vm: MainViewModel) {
                         Screen.OLD -> OldFilesScreen(vm)
                         Screen.JUNK -> JunkScreen(vm)
                         Screen.TRASH -> TrashScreen(vm)
+                        Screen.CACHE -> CacheScreen(vm)
+                        Screen.APPS -> AppsScreen(vm)
+                        Screen.BATTERY -> BatteryScreen(vm)
                     }
                 }
             }

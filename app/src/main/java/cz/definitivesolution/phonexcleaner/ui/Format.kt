@@ -47,3 +47,33 @@ private const val ROOT = "/storage/emulated/0"
 fun prettyFolder(path: String): String =
     path.removePrefix(ROOT).split('/').filter { it.isNotEmpty() }
         .let { (listOf("Telefon") + it).joinToString(" › ") }
+
+private const val DAY_MS = 24L * 60 * 60 * 1000
+
+/** „dnes“, „včera“, „před 5 dny“, „před 2 měsíci“, „před více než rokem“ */
+fun ago(millis: Long, now: Long = System.currentTimeMillis()): String {
+    val days = ((now - millis) / DAY_MS).toInt()
+    return when {
+        days < 1 -> "dnes"
+        days < 2 -> "včera"
+        days < 30 -> "před $days dny"
+        days < 365 -> (days / 30).let { m -> if (m == 1) "před měsícem" else "před $m měsíci" }
+        else -> "před více než rokem"
+    }
+}
+
+/** Délka používání: „3 h 12 min“, „45 min“, „méně než minutu“. */
+fun formatDuration(ms: Long): String {
+    val min = ms / 60_000
+    return when {
+        min < 1 -> "méně než minutu"
+        min < 60 -> "$min min"
+        else -> "${min / 60} h ${min % 60} min"
+    }
+}
+
+fun apps(n: Int): String = "${formatCount(n)} " + when {
+    n == 1 -> "aplikace"
+    n in 2..4 -> "aplikace"
+    else -> "aplikací"
+}
