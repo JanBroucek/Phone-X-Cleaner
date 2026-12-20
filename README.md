@@ -13,7 +13,7 @@
 Připravujeme: vymazání mezipaměti aplikací, nepoužívané aplikace, rady pro baterii a rychlost.
 
 ## Instalace do telefonu
-1. Otevři v telefonu stránku **Releases** tohoto repozitáře a stáhni `Phone-X-Cleaner.apk`.
+1. Otevři v telefonu stránku **Releases** tohoto repozitáře a stáhni `Phone-X-Cleaner.apk` z nejnovější verze.
 2. Telefon se zeptá, jestli povolit instalaci z prohlížeče: povol.
 3. Po spuštění klepni na **Povolit přístup** a zapni „Povolit přístup ke správě všech souborů“.
 
@@ -24,3 +24,7 @@ APK sestavuje GitHub Actions při každém pushi (záložka Actions → artefakt
 Lokálně: `./gradlew assembleRelease` (potřeba Android SDK a JDK 17).
 
 Kotlin, Jetpack Compose, minSdk 30 (Android 11+).
+
+## Vydání nové verze
+Zvyš `versionCode` a `versionName` v `app/build.gradle.kts` a nahraj do `main`.
+GitHub Actions samo vytvoří značku `v<verze>` a vydání s APK.

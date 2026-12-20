@@ -28,8 +28,17 @@ jobs:
         with:
           name: Phone-X-Cleaner
           path: Phone-X-Cleaner.apk
-      - name: Zveřejnit APK ke stažení (u verzí v*)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Číslo verze z aplikace
+        id: ver
+        run: echo "v=$(sed -nE 's/.*versionName = "(.*)".*/\1/p' app/build.gradle.kts)" >> "$GITHUB_OUTPUT"
+      - name: Vydání s APK ke stažení (značka v<verze>)
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.ver.outputs.v }}
+          name: Phone-X-Cleaner ${{ steps.ver.outputs.v }}
+          target_commitish: ${{ github.sha }}
           files: Phone-X-Cleaner.apk
+          body: |
+            Instalace: v telefonu stáhni Phone-X-Cleaner.apk níže pod „Assets“ a otevři ho.
+            Po spuštění klepni na „Povolit přístup“ a zapni přístup ke správě všech souborů.
