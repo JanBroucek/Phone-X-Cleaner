@@ -1,0 +1,1 @@
+# Zatím bez speciálních pravidel
