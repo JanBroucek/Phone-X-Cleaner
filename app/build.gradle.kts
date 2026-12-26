@@ -12,18 +12,8 @@ android {
         applicationId = "cz.definitivesolution.phonexcleaner"
         minSdk = 30
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
-    }
-
-    signingConfigs {
-        // Pevný klíč v repozitáři, aby šly nové verze instalovat přes starou (bez odinstalace).
-        getByName("debug") {
-            storeFile = rootProject.file("app/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
+        versionCode = 3
+        versionName = "0.2.1"
     }
 
     buildTypes {
@@ -31,7 +21,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("debug")
+            // Bez podpisu: podepisuje až GitHub Actions klíčem mimo repozitář (.github/workflows/build.yml).
         }
     }
     compileOptions {
